@@ -1,12 +1,23 @@
 name: Update the app
 on:
-  schedule: [{ cron: '11,41 * * * *' }]
+  schedule: [{ cron: '4,19,34,49 * * * *' }]
   workflow_dispatch:
   push: { branches: [main] }
 permissions: { contents: write, actions: write, pages: write, id-token: write }
 concurrency: { group: update, cancel-in-progress: false }
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { go: '${{ steps.due.outputs.go }}' }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main }
+      - id: due
+        run: node scripts/due.mjs | tee -a "$GITHUB_OUTPUT"
   update:
+    needs: due
+    if: github.event_name != 'schedule' || needs.due.outputs.go == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url || steps.again.outputs.page_url }}' }
@@ -36,7 +47,10 @@ jobs:
       - id: again
         if: steps.pages.outcome == 'failure'
         uses: actions/deploy-pages@v5
+      - id: month # once a month is enough; doing it every run may disturb the schedule
+        run: '[ "$(date +%d)" = 01 ] && [ "$(date +%H)" -lt 4 ] && echo first=true >> "$GITHUB_OUTPUT" || true'
       - name: Keep the schedule on (GitHub pauses it in projects that look inactive)
+        if: github.event_name == 'schedule' && steps.month.outputs.first == 'true'
         continue-on-error: true
         env: { GH_TOKEN: '${{ github.token }}' }
         run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable"

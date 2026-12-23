@@ -4,4 +4,4 @@
 3. In the repository: **Settings**, **Pages**, **Source: GitHub Actions**.
 4. The app appears at `https://YOUR-NAME.github.io/above-the-smog/` after the first run of "Update the app" (**Actions** tab, **Run workflow**).
 
-From then on it updates at about :11 and :41 every hour. No keys or passwords are stored in it.
+From then on it updates about every 30 minutes. No keys or passwords are stored in it.
