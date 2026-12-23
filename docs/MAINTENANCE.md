@@ -12,7 +12,7 @@ The app updates itself, but no free service is guaranteed forever.
 |---|---|---|
 | Age sometimes over 1 hour | GitHub delays or skips a run when busy | Nothing. After 3 hours the app hides its advice. |
 | Email "Update the app failed" | A source had no success for 3 hours, or a run broke | If it lasts more than a day, ask Claude to fix it. |
-| No runs at all | GitHub pauses schedules after 60 days without repository activity, or Actions was turned off | **Actions**, "Update the app", **Enable workflow**. |
+| No runs at all | The chain broke: each update starts the next after a 25-minute pause (**Settings**, **Environments**, **pause**) | **Actions**, "Update the app", **Run workflow**. That restarts the chain. |
 | "Too few reliable air sensors" for days | Sensors were switched off | Ask Claude to refresh `src/sensors.json`. |
 | One source unavailable for days | Its format changed | Ask Claude to fix that part of `src/sources.js`. |
 

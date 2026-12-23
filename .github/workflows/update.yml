@@ -4,12 +4,11 @@ on:
   workflow_dispatch:
   push: { branches: [main] }
 permissions: { contents: write, actions: write, pages: write, id-token: write }
-concurrency: { group: update, cancel-in-progress: false }
 jobs:
   due:
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    outputs: { go: '${{ steps.due.outputs.go }}' }
+    outputs: { go: '${{ steps.due.outputs.go }}', started: '${{ steps.due.outputs.started }}' }
     steps:
       - uses: actions/checkout@v7
         with: { ref: main }
@@ -17,7 +16,8 @@ jobs:
         run: node scripts/due.mjs | tee -a "$GITHUB_OUTPUT"
   update:
     needs: due
-    if: github.event_name != 'schedule' || needs.due.outputs.go == 'true'
+    if: needs.due.outputs.go == 'true'
+    concurrency: { group: update, cancel-in-progress: false }
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: { name: github-pages, url: '${{ steps.pages.outputs.page_url || steps.again.outputs.page_url }}' }
@@ -57,3 +57,19 @@ jobs:
       # A failed run makes GitHub email the repository owner.
       - if: steps.update.outputs.old
         run: echo "No success for 3 hours - ${{ steps.update.outputs.old }}" && exit 1
+  # GitHub's own schedule proved unreliable, so each update starts the next one.
+  # The environment "pause" has a 25-minute wait timer (Settings, Environments); no machine runs while waiting.
+  next:
+    needs: [due, update]
+    if: always() && needs.due.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: pause
+    steps:
+      - name: Start the next update
+        env: { GH_TOKEN: '${{ github.token }}', STARTED: '${{ needs.due.outputs.started }}' }
+        run: |
+          # Safety stop: without the wait timer this would loop nonstop, so do nothing.
+          if [ $(( $(date +%s) - STARTED )) -lt 900 ]; then echo "::warning::The wait timer on the environment 'pause' is not set. Not starting another update."; exit 0; fi
+          for i in 1 2 3 4 5; do gh api -X POST "repos/${{ github.repository }}/actions/workflows/update.yml/dispatches" -f ref=main && exit 0; sleep 20; done
+          exit 1
