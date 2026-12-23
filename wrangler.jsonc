@@ -1,0 +1,10 @@
+{
+  "name": "above-the-smog",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "d1_databases": [{ "binding": "DB", "database_name": "above-the-smog", "database_id": "local", "migrations_dir": "migrations" }],
+  // Minutes 7 and 37: readings and estimate. Minute 52: forecast (downloads only when a new run exists).
+  "triggers": { "crons": ["7,37 * * * *", "52 * * * *"] },
+  "observability": { "enabled": true }
+}
