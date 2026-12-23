@@ -106,7 +106,7 @@ async function locate() {
 async function load() {
   if (snap) return draw();
   try {
-    const r = await fetch('api/estimate.json?t=' + Math.floor(Date.now() / 60e3), { cache: 'no-store', signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error(r.status);
+    const r = await fetch('api/estimate.json?t=' + Math.floor(Date.now() / 60e3), { cache: 'no-store', signal: AbortSignal.timeout?.(15000) }); if (!r.ok) throw new Error(r.status);
     const d = await r.json(); if (!Array.isArray(d.zones) || !d.made_at) throw new Error('format');
     const server = Date.parse(r.headers.get('date') ?? ''); skew = Number.isFinite(server) ? server + 1e3 * (Number(r.headers.get('age')) || 0) - Date.now() : 0;
     data = d; online = true; store.set('estimate2', d); store.set('skew', skew);
