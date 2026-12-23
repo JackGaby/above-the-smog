@@ -3,7 +3,7 @@
 import sensors from './sensors.json' with { type: 'json' };
 
 export const config = {
-  method: '1.0.0',
+  method: '1.1.0',
 
   zones: [ // metres; `to` is exclusive
     { id: 'city', from: 0, to: 640 },
@@ -57,6 +57,8 @@ export const config = {
   allowHigh: false,      // stays false until validation supports it
   alertAfterMin: 180,
 
+  // Real measurement at about Postăvaru's height, but ~25 km away. It can only make the answer MORE careful:
+  // polluted air up there (at or above pm.elevated) cancels "cleaner" for Poiana and Postăvaru.
   // Outdoor unit in Fundata. Its published position is shifted; its air pressure matches ~1,390 m.
   mountainPm: { id: 'A00069BE', name: 'Fundata', elevationM: 1390 },
   sensors,

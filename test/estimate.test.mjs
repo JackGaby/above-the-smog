@@ -36,3 +36,8 @@ test('hazy Poiana: neither Poiana nor higher called cleaner', () => { const e = 
 test('conflicting reports: unclear', () => assert.equal(z(estimate(base({ reports: [rep('upper_tampa', 'clear'), rep('upper_tampa', 'hazy')] })), 'upper_tampa').status, 'unclear'));
 test('high confidence is never produced', () => { assert.equal(config.allowHigh, false); const e = estimate(base()); assert.ok([e, ...e.zones].every(q => q.confidence !== 'high')); });
 test('outlook: only future, model only, within 24 h', () => { const o = outlook(fc(), now); assert.equal(o.length, 3); assert.ok(o.every(s => s.time > now && s.air === 'trapped')); });
+test('polluted mountain sensor cancels "cleaner"; a clean, old or missing one changes nothing', () => {
+  const m = (pm25, age = 10) => ({ pm25, time: now - age * 60e3 }), plain = estimate(base());
+  const e = estimate(base({ mountain: m(22) })); assert.equal(z(e, 'poiana').status, 'unclear'); assert.equal(z(e, 'postavaru').status, 'unclear'); assert.equal(e.headline, 'unclear'); assert.equal(e.confidence, 'low');
+  for (const x of [m(4), m(22, 200), m(null), null]) assert.deepEqual(estimate(base({ mountain: x })), plain);
+});

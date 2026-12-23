@@ -149,6 +149,9 @@ export function estimate(inputs, c = defaults) {
   const hazyAt = zones.findLastIndex(z => z.id !== 'city' && ['smoggy', 'conflict'].includes(seen[z.id]?.says));
   if (hazyAt >= 0) zones.forEach((z, i) => { if (i > hazyAt && z.status === 'cleaner' && seen[z.id]?.says !== 'cleaner') Object.assign(z, unclear('haze_below')); });
 
+  const m = inputs.mountain, high = m && isNum(m.pm25) && m.pm25 >= c.pm.elevated && m.pm25 <= c.pm.max && now - m.time <= c.maxReadingAgeMin * 60e3;
+  if (high && city.state === 'elevated') for (const z of zones) if (z.why === 'above_layer') Object.assign(z, unclear('mountain_polluted'));
+
   const zone = id => zones.find(z => z.id === id);
   let headline = 'unclear', main = zones.find(z => z.id !== 'city' && z.status === 'unclear') ?? zone('city');
   if (city.state === 'clean' && !zones.some(z => z.status !== 'cleaner')) [headline, main] = ['height_matters_little', zone('city')];
