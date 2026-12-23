@@ -23,3 +23,9 @@ test('get: retries server errors, not refusals', async () => {
   let n = 0; await assert.rejects(S.get('x', { fetchFn: async () => (n++, new Response('', { status: 503 })) })); assert.equal(n, 2);
   n = 0; await assert.rejects(S.get('x', { fetchFn: async () => (n++, new Response('', { status: 403 })) })); assert.equal(n, 1);
 });
+test('uRADMonitor: at most five requests at once, and a brief failure is tried again', async () => {
+  const { uradmonitor } = await import('../src/sources.js'), { readFileSync } = await import('node:fs'), { config } = await import('../src/config.js');
+  const body = readFileSync(new URL('./fixtures/embed_8200027A.html', import.meta.url), 'utf8'), seen = new Set(); let open = 0, max = 0;
+  const fetchFn = async u => { max = Math.max(max, ++open); await new Promise(r => setTimeout(r, 2)); open--; if (!seen.has(u)) { seen.add(u); return new Response('', { status: 503 }); } return new Response(body); };
+  const r = await uradmonitor(Date.now(), { fetchFn }); assert.equal(r.readings.length, config.sensors.length); assert.ok(r.mountain); assert.ok(max <= 5);
+});

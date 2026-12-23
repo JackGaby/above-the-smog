@@ -35,8 +35,11 @@ export function parseEmbed(html, now) {
 
 export async function uradmonitor(now, opt) {
   const list = [...config.sensors, config.mountainPm];
-  const got = await Promise.allSettled(list.map(async s => ({ ...s, source: 'uRADMonitor', url: `https://www.uradmonitor.com/sensors/${s.id}/`,
-    ...parseEmbed(await get(`https://www.uradmonitor.com/embed/sensor/${s.id}/`, { ...opt, tries: 1 }), now) })));
+  const one = async s => ({ ...s, source: 'uRADMonitor', url: `https://www.uradmonitor.com/sensors/${s.id}/`,
+    ...parseEmbed(await get(`https://www.uradmonitor.com/embed/sensor/${s.id}/`, opt), now) });
+  const got = []; // a few at a time: gentler on the site, and fewer sensors go missing
+  for (let i = 0; i < list.length; i += 5) got.push(...await Promise.allSettled(list.slice(i, i + 5).map(one)));
+  got.forEach((r, i) => { if (r.status === 'rejected') console.log('uRADMonitor', list[i].id, 'missed:', r.reason?.message); });
   const ok = got.filter(r => r.status === 'fulfilled').map(r => r.value);
   const city = ok.filter(r => r.id !== config.mountainPm.id && r.pm25 !== null);
   if (city.length < config.sensors.length / 2) throw got.find(r => r.status === 'rejected')?.reason ?? new FormatError('most sensors stopped reporting PM2.5');
